@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { isNotFound } from '@/lib/api/errors';
 import { apiGet, apiGetAll, apiPost } from '@/lib/api/client';
 
 // Delivery moves forward one step at a time; the API rejects anything else (409).
@@ -57,6 +58,7 @@ export function toOrderSummary(o) {
   return {
     id: o.id,
     customer: { name: o.customer.name, email: o.customer.email, phone: o.customer.phone },
+    itemsLabel: `${o.items.length} item${o.items.length === 1 ? '' : 's'}`,
     total: o.total,
     deliveryStatus: o.deliveryStatus,
     createdAt: o.createdAt,
@@ -67,7 +69,7 @@ export async function getOrder(id) {
   try {
     return fromApi(await apiGet(`/admin/orders/${id}`));
   } catch (err) {
-    if (/not found/i.test(err.message)) return null;
+    if (isNotFound(err)) return null;
     throw err;
   }
 }

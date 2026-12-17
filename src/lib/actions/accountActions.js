@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { updateEmail, changePassword } from '@/lib/services/accountService';
-import { isAdminRequest } from '@/lib/session';
+import { hasRole } from '@/lib/session';
+import { STAFF_ROLES } from '@/lib/access';
 
 const EXPIRED = { ok: false, error: 'Your session has expired. Please sign in again.' };
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -20,7 +21,7 @@ async function refreshSession() {
 // Errors are returned, not thrown (Server Action errors are masked in production), and passwords
 // are never logged or echoed back.
 export async function updateEmailAction(email) {
-  if (!(await isAdminRequest())) return EXPIRED;
+  if (!(await hasRole(...STAFF_ROLES))) return EXPIRED;
 
   const value = String(email ?? '').trim();
   if (!EMAIL_RE.test(value)) return { ok: false, error: 'Enter a valid email address.' };
@@ -32,12 +33,13 @@ export async function updateEmailAction(email) {
   }
 
   const refreshed = await refreshSession();
-  revalidatePath('/admin', 'layout');
+  revalidatePath('/', 'layout');
   return { ok: true, reauth: !refreshed };
 }
 
+// Any staff account changes its own password.
 export async function changePasswordAction(currentPassword, newPassword) {
-  if (!(await isAdminRequest())) return EXPIRED;
+  if (!(await hasRole(...STAFF_ROLES))) return EXPIRED;
 
   if (!currentPassword) return { ok: false, field: 'current', error: 'Enter your current password.' };
   if (!newPassword || newPassword.length < MIN_PASSWORD)

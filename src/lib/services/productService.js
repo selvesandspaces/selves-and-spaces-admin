@@ -1,4 +1,5 @@
 import { apiGet, apiGetAll, apiPost, apiPatch, apiDelete, apiUpload } from '@/lib/api/client';
+import { isNotFound } from '@/lib/api/errors';
 
 // API: { id, title, amount (decimal string), description, images[{id,url,position}],
 //        details[{id,title,subtitle,paragraph,position}], created_at, updated_at }
@@ -38,7 +39,7 @@ export async function getProduct(id) {
   try {
     return fromApi(await apiGet(`/products/${id}`));
   } catch (err) {
-    if (/not found/i.test(err.message)) return null;
+    if (isNotFound(err)) return null;
     throw err;
   }
 }

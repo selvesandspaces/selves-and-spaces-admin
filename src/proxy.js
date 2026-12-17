@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { isStaff } from '@/lib/access';
 
 const CACHE_HEADERS = ['cache-control', 'expires', 'pragma'];
 
@@ -31,8 +32,8 @@ export async function proxy(request) {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   const signedIn = !!claims;
-  // The backend reads roles from app_metadata too; admin pages re-verify through /me.
-  const isAdmin = !!claims?.app_metadata?.roles?.includes('super_admin');
+  // The backend reads roles from app_metadata too; pages re-verify through /me.
+  const staff = isStaff(claims?.app_metadata?.roles);
 
   const { pathname } = request.nextUrl;
   const redirectTo = (path) => {
@@ -45,18 +46,20 @@ export async function proxy(request) {
     return res;
   };
 
-  const isProtected = pathname.startsWith('/admin') || pathname.startsWith('/crm');
+  const isProtected = pathname !== '/login';
   if (isProtected && !signedIn) return redirectTo('/login');
-  // Already signed in as admin: skip the login form. Signed-in non-admins stay on /login
+  // Already signed in as staff: skip the login form. Signed-in non-admins stay on /login
   // (the admin layout sends them back there, so redirecting them would loop).
   // `?error=` means we were just sent here for a reason, so show the form.
-  if (pathname === '/login' && isAdmin && !request.nextUrl.searchParams.has('error')) {
-    return redirectTo('/admin');
+  if (pathname === '/login' && staff && !request.nextUrl.searchParams.has('error')) {
+    return redirectTo('/');
   }
 
   return response;
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/crm/:path*', '/login'],
+  // The app lives at the site root: guard everything except Next internals, static files, the public
+  // invite page and the sign-out route.
+  matcher: ['/((?!_next/|favicon\\.ico|accept-invite|auth/|.*\\..*).*)'],
 };

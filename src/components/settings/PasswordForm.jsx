@@ -55,9 +55,9 @@ export default function PasswordForm() {
   }
 
   return (
-    <section className="bg-white rounded-xl border border-tan/30 p-6">
-      <h3 className="text-base font-serif font-semibold text-ink">Password</h3>
-      <p className="text-sm text-brown/60 mt-0.5">Use at least {MIN_PASSWORD} characters.</p>
+    <section className="bg-white rounded-xl border border-lilac/30 p-6">
+      <h3 className="t-card-title">Password</h3>
+      <p className="text-sm text-plum-muted mt-0.5">Use at least {MIN_PASSWORD} characters.</p>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
         <Field label="Current password" id="current-password" type={type} autoComplete="current-password"
@@ -67,8 +67,8 @@ export default function PasswordForm() {
         <Field label="Confirm new password" id="confirm-password" type={type} autoComplete="new-password"
           value={confirm} onChange={(e) => { setConfirm(e.target.value); clear('confirm'); }} error={errors.confirm} />
 
-        <label className="flex items-center gap-2 text-sm text-brown/70 cursor-pointer w-fit">
-          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="accent-forest" />
+        <label className="flex items-center gap-2 text-sm text-plum-muted cursor-pointer w-fit">
+          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="accent-plum" />
           Show passwords
         </label>
 
@@ -76,7 +76,7 @@ export default function PasswordForm() {
           <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{serverError}</p>
         )}
         {done && (
-          <p role="status" className="text-sm text-moss bg-moss/10 border border-moss/30 rounded-lg px-3 py-2">
+          <p role="status" className="text-sm text-success-ink bg-success-soft border border-success/30 rounded-lg px-3 py-2">
             Password changed. Use the new one the next time you sign in.
           </p>
         )}

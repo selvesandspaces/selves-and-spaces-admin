@@ -97,17 +97,17 @@ export default function ProfileForm({ profile }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
-      <section className="bg-white rounded-xl border border-tan/30 p-6 space-y-4">
-        <h3 className="text-base font-serif font-semibold text-ink">Personal details</h3>
+      <section className="bg-white rounded-xl border border-lilac/30 p-6 space-y-4">
+        <h3 className="t-card-title">Personal details</h3>
         <Field label="Name" id="name" autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} />
         <Field label="Phone" id="phone" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')}
           error={errors.phone} placeholder="+91 98765 43210" />
       </section>
 
-      <section className="bg-white rounded-xl border border-tan/30 p-6 space-y-4">
+      <section className="bg-white rounded-xl border border-lilac/30 p-6 space-y-4">
         <div>
-          <h3 className="text-base font-serif font-semibold text-ink">Address</h3>
-          <p className="text-xs text-brown/50 mt-0.5">Leave blank to skip. If you add one, line 1, city, postal code and country are required.</p>
+          <h3 className="t-card-title">Address</h3>
+          <p className="text-xs text-plum-muted mt-0.5">Leave blank to skip. If you add one, line 1, city, postal code and country are required.</p>
         </div>
         <Field label="Address line 1" id="line1" autoComplete="address-line1" value={form.line1} onChange={set('line1')} error={errors.line1} />
         <Field label="Address line 2" id="line2" autoComplete="address-line2" value={form.line2} onChange={set('line2')} error={errors.line2} />
@@ -123,7 +123,7 @@ export default function ProfileForm({ profile }) {
         <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{serverError}</p>
       )}
       {saved && (
-        <p role="status" className="text-sm text-moss bg-moss/10 border border-moss/30 rounded-lg px-3 py-2">Profile saved.</p>
+        <p role="status" className="text-sm text-success-ink bg-success-soft border border-success/30 rounded-lg px-3 py-2">Profile saved.</p>
       )}
 
       <Button type="submit" variant="primary" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</Button>

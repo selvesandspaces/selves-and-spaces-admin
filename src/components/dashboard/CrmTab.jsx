@@ -1,64 +1,73 @@
-import Link from 'next/link';
-import { Users, UserCheck, UserX, UserPlus } from 'lucide-react';
+import { Users, UserCheck, Stethoscope, UserCog, CalendarCheck, ClipboardCheck, Brain, FileText, Wallet, ShoppingBag, IndianRupee } from 'lucide-react';
 import StatCard from './StatCard';
-import Panel from './Panel';
-import Avatar from '@/components/ui/Avatar';
-import Badge from '@/components/ui/Badge';
-import { formatDate } from '@/lib/utils';
+import TherapistReportTable from './TherapistReportTable';
+import DateRangeForm from './DateRangeForm';
+import TasksSection from './TasksSection';
+import { formatCurrency, formatDate } from '@/lib/utils';
 
-export default function CrmTab({ stats }) {
-  if (!stats) {
+const ofTotal = (c) => `${c.completed} of ${c.total} completed`;
+
+// The clinic side of the admin dashboard (/dashboard/admin). Service revenue (therapy payments)
+// and e-commerce revenue are separate figures on purpose.
+export default function CrmTab({ data, tasks = [] }) {
+  if (!data) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-xl px-5 py-4 text-sm text-red-700">
-        Couldn&apos;t load client data. Refresh the page to try again.
+        Couldn&apos;t load clinic data. Check the date range or refresh the page to try again.
       </div>
     );
   }
 
-  const cards = [
-    { title: 'Total Clients', value: stats.total.toString(), delta: { label: 'on record', positive: true }, icon: Users, accentColor: 'text-forest' },
-    { title: 'Active', value: stats.active.toString(), delta: { label: `${stats.inactive} inactive`, positive: true }, icon: UserCheck, accentColor: 'text-moss' },
-    { title: 'Inactive', value: stats.inactive.toString(), delta: { label: 'not currently active', positive: stats.inactive === 0 }, icon: UserX, accentColor: 'text-brown' },
-    { title: 'New This Month', value: stats.newThisMonth.toString(), delta: { label: 'added since the 1st', positive: true }, icon: UserPlus, accentColor: 'text-lavender' },
+  const counts = [
+    { title: 'Total clients', value: data.totalClients.toString(), delta: { label: `${data.activeClients} active`, positive: true }, icon: Users, accentColor: 'text-plum' },
+    { title: 'Active clients', value: data.activeClients.toString(), icon: UserCheck, accentColor: 'text-brand' },
+    { title: 'Active therapists', value: data.activeTherapists.toString(), icon: Stethoscope, accentColor: 'text-brand' },
+    { title: 'Coordinators', value: data.operationalManagers.toString(), icon: UserCog, accentColor: 'text-plum-muted' },
   ];
-
-  const maxCount = Math.max(1, ...stats.therapists.map((t) => t.count));
+  const activity = [
+    { title: 'Consultations', value: data.consultations.total.toString(), delta: { label: ofTotal(data.consultations), positive: true }, icon: CalendarCheck, accentColor: 'text-plum' },
+    { title: 'Assessments', value: data.assessments.total.toString(), delta: { label: ofTotal(data.assessments), positive: true }, icon: ClipboardCheck, accentColor: 'text-brand' },
+    { title: 'Sessions', value: data.sessions.total.toString(), delta: { label: ofTotal(data.sessions), positive: true }, icon: Brain, accentColor: 'text-info' },
+    { title: 'Invoices issued', value: data.invoicesIssued.toString(), icon: FileText, accentColor: 'text-plum' },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {cards.map((c) => <StatCard key={c.title} {...c} />)}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {counts.map((c) => <StatCard key={c.title} {...c} />)}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Panel title="Clients per therapist" empty="No clients yet.">
-          {stats.therapists.map((t) => (
-            <div key={t.name} className="px-5 py-3 border-b border-tan/10 last:border-0">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-ink truncate">{t.name}</span>
-                <span className="text-brown/60 shrink-0 ml-3">{t.count}</span>
-              </div>
-              <div className="mt-1.5 h-1.5 rounded-full bg-tan/20" aria-hidden="true">
-                <div className="h-full rounded-full bg-sage" style={{ width: `${(t.count / maxCount) * 100}%` }} />
-              </div>
-            </div>
-          ))}
-        </Panel>
+      <section className="space-y-3">
+        <h3 className="text-sm font-semibold text-ink">Tasks</h3>
+        <TasksSection tasks={tasks} mine={false} />
+      </section>
 
-        <Panel title="Recently added" href="/admin/clients" empty="No clients yet.">
-          {stats.recent.map((c) => (
-            <Link key={c.id} href={`/admin/clients/${c.id}`}
-              className="flex items-center gap-3 px-5 py-3 border-b border-tan/10 last:border-0 hover:bg-cream/50 transition-colors">
-              <Avatar name={c.name} size="sm" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-ink truncate">{c.name}</p>
-                <p className="text-xs text-brown/50">Added {formatDate(c.createdAt)}</p>
-              </div>
-              <Badge status={c.status} />
-            </Link>
-          ))}
-        </Panel>
-      </div>
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Activity in range</h3>
+            <p className="text-xs text-plum-muted mt-0.5">{formatDate(data.dateFrom)} to {formatDate(data.dateTo)}</p>
+          </div>
+          <DateRangeForm action="/" from={data.dateFrom} to={data.dateTo} hidden={{ tab: 'crm' }} resetHref="/?tab=crm" />
+        </div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {activity.map((c) => <StatCard key={c.title} {...c} />)}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h3 className="text-sm font-semibold text-ink">Money</h3>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatCard title="Service revenue collected" value={formatCurrency(data.serviceRevenue)} delta={{ label: 'therapy payments in range', positive: true }} icon={IndianRupee} accentColor="text-plum" />
+          <StatCard title="E-commerce revenue" value={formatCurrency(data.ecommerceRevenue)} delta={{ label: `${data.ecommerceOrders} paid orders in range`, positive: true }} icon={ShoppingBag} accentColor="text-info" />
+          <StatCard title="Outstanding invoices" value={formatCurrency(data.outstandingBalance)} delta={{ label: 'as of now, all dates', positive: Number(data.outstandingBalance) === 0 }} icon={Wallet} accentColor="text-plum-muted" />
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h3 className="text-sm font-semibold text-ink">Therapists</h3>
+        <TherapistReportTable rows={data.therapists} />
+      </section>
     </div>
   );
 }

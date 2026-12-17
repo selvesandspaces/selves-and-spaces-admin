@@ -14,6 +14,13 @@ const nextConfig = {
         ]
       : [],
   },
+  // The app used to live under /admin; keep old bookmarks and emailed links working.
+  async redirects() {
+    return [
+      { source: '/admin', destination: '/', permanent: false },
+      { source: '/admin/:path*', destination: '/:path*', permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

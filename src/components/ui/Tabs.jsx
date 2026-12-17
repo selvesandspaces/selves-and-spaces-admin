@@ -7,7 +7,7 @@ export default function Tabs({ tabs, active, onChange, className }) {
   return (
     <div
       className={cn(
-        'flex border-b border-tan/40',
+        'flex border-b border-lilac/40',
         className
       )}
     >
@@ -19,15 +19,15 @@ export default function Tabs({ tabs, active, onChange, className }) {
             'relative px-4 py-2.5 text-sm font-medium transition-colors duration-150',
             'focus:outline-none',
             active === tab.id
-              ? 'text-forest'
-              : 'text-brown/60 hover:text-ink'
+              ? 'text-plum'
+              : 'text-plum-muted hover:text-ink'
           )}
         >
           {tab.label}
           {active === tab.id && (
             <motion.div
               layoutId="tab-indicator"
-              className="absolute bottom-0 left-0 right-0 h-0.5 bg-forest rounded-full"
+              className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-full"
               transition={{ duration: 0.2, ease: 'easeOut' }}
             />
           )}

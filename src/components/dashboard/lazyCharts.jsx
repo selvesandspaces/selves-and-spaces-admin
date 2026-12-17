@@ -10,11 +10,11 @@ function ChartSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="bg-white rounded-xl p-5 border border-tan/30 min-h-[292px] animate-pulse"
+      className="bg-white rounded-xl p-5 border border-lilac/30 min-h-[292px] animate-pulse"
     >
-      <div className="h-4 w-28 bg-tan/30 rounded mb-2" />
-      <div className="h-3 w-20 bg-tan/20 rounded mb-6" />
-      <div className="h-[200px] bg-tan/15 rounded-lg" />
+      <div className="h-4 w-28 bg-lilac/30 rounded mb-2" />
+      <div className="h-3 w-20 bg-lilac/20 rounded mb-6" />
+      <div className="h-[200px] bg-lilac/15 rounded-lg" />
     </div>
   );
 }
@@ -25,6 +25,16 @@ export const RevenueChart = dynamic(() => import('./RevenueChart'), {
 });
 
 export const OrderStatusChart = dynamic(() => import('./OrderStatusChart'), {
+  ssr: false,
+  loading: ChartSkeleton,
+});
+
+export const RevenueTrendChart = dynamic(() => import('./RevenueTrendChart'), {
+  ssr: false,
+  loading: ChartSkeleton,
+});
+
+export const StatusBarChart = dynamic(() => import('./StatusBarChart'), {
   ssr: false,
   loading: ChartSkeleton,
 });

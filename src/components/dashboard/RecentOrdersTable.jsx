@@ -9,12 +9,12 @@ export default function RecentOrdersTable({ orders }) {
     .slice(0, 5);
 
   return (
-    <div className="bg-white rounded-xl border border-tan/30 overflow-hidden">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-tan/20">
+    <div className="bg-white rounded-xl border border-lilac/30 overflow-hidden">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-lilac/20">
         <h3 className="text-sm font-semibold text-ink">Recent Orders</h3>
         <Link
-          href="/admin/orders"
-          className="text-xs text-moss hover:text-forest font-medium transition-colors"
+          href="/orders"
+          className="text-xs text-brand hover:text-plum font-medium transition-colors"
         >
           View all →
         </Link>
@@ -22,29 +22,29 @@ export default function RecentOrdersTable({ orders }) {
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-tan/20">
-              <th className="text-left text-xs font-semibold text-brown/50 uppercase tracking-wider px-5 py-3">Order</th>
-              <th className="text-left text-xs font-semibold text-brown/50 uppercase tracking-wider px-5 py-3">Customer</th>
-              <th className="text-left text-xs font-semibold text-brown/50 uppercase tracking-wider px-5 py-3">Date</th>
-              <th className="text-right text-xs font-semibold text-brown/50 uppercase tracking-wider px-5 py-3">Total</th>
-              <th className="text-left text-xs font-semibold text-brown/50 uppercase tracking-wider px-5 py-3">Status</th>
+            <tr className="border-b border-lilac/20">
+              <th className="text-left text-xs font-semibold text-plum-muted uppercase tracking-wider px-5 py-3">Order</th>
+              <th className="text-left text-xs font-semibold text-plum-muted uppercase tracking-wider px-5 py-3">Customer</th>
+              <th className="text-left text-xs font-semibold text-plum-muted uppercase tracking-wider px-5 py-3">Date</th>
+              <th className="text-right text-xs font-semibold text-plum-muted uppercase tracking-wider px-5 py-3">Total</th>
+              <th className="text-left text-xs font-semibold text-plum-muted uppercase tracking-wider px-5 py-3">Status</th>
             </tr>
           </thead>
           <tbody>
             {recent.length === 0 && (
               <tr>
-                <td colSpan={5} className="text-center text-sm text-brown/40 py-8">No orders yet.</td>
+                <td colSpan={5} className="text-center text-sm text-plum-muted py-8">No orders yet.</td>
               </tr>
             )}
             {recent.map((order) => (
               <tr
                 key={order.id}
-                className="border-b border-tan/10 hover:bg-cream/50 transition-colors"
+                className="border-b border-lilac/10 hover:bg-mist/50 transition-colors"
               >
                 <td className="px-5 py-3">
                   <Link
-                    href={`/admin/orders/${order.id}`}
-                    className="text-xs font-mono text-moss hover:text-forest font-medium"
+                    href={`/orders/${order.id}`}
+                    className="text-xs font-mono text-brand hover:text-plum font-medium"
                   >
                     #{shortId(order.id)}
                   </Link>
@@ -55,7 +55,7 @@ export default function RecentOrdersTable({ orders }) {
                     <span className="text-sm text-ink">{order.customer.name}</span>
                   </div>
                 </td>
-                <td className="px-5 py-3 text-sm text-brown/60">
+                <td className="px-5 py-3 text-sm text-plum-muted">
                   {formatDate(order.createdAt)}
                 </td>
                 <td className="px-5 py-3 text-sm font-semibold text-ink text-right">

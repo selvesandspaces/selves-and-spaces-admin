@@ -1,4 +1,4 @@
-import { UserCog, ShieldCheck, Users } from 'lucide-react';
+import { UserCog, ShieldCheck, Users, Receipt } from 'lucide-react';
 
 // The Settings hub is a grid of category cards; each link opens its own page.
 // `keywords` only feed the hub's search box.
@@ -8,8 +8,8 @@ export const SETTINGS_SECTIONS = [
     title: 'General',
     icon: UserCog,
     links: [
-      { href: '/admin/settings/profile', label: 'Profile', description: 'Your name, phone and address', keywords: 'personal account details contact' },
-      { href: '/admin/settings/email', label: 'Email', description: 'The address you sign in with', keywords: 'login sign in address change' },
+      { href: '/settings/profile', area: 'profile', label: 'Profile', description: 'Your name, phone and address', keywords: 'personal account details contact' },
+      { href: '/settings/email', area: 'email', label: 'Email', description: 'The address you sign in with', keywords: 'login sign in address change' },
     ],
   },
   {
@@ -17,7 +17,8 @@ export const SETTINGS_SECTIONS = [
     title: 'Security Control',
     icon: ShieldCheck,
     links: [
-      { href: '/admin/settings/password', label: 'Password', description: 'Change your password', keywords: 'security credentials reset change' },
+      { href: '/settings/audit-log', area: 'audit', label: 'Audit Log', description: 'Who did what, and when', keywords: 'history activity log trail changes' },
+      { href: '/settings/password', area: 'password', label: 'Password', description: 'Change your password', keywords: 'security credentials reset change' },
     ],
   },
   {
@@ -25,7 +26,15 @@ export const SETTINGS_SECTIONS = [
     title: 'User Management',
     icon: Users,
     links: [
-      { href: '/admin/settings/users', label: 'Users', description: 'View accounts, deactivate or reactivate them', keywords: 'accounts customers admins roles access deactivate activate' },
+      { href: '/settings/staff', area: 'staff', label: 'Staff', description: 'Invite staff, change roles and manage profiles', keywords: 'therapists coordinators managers team supervisor caseload invite role deactivate reactivate access' },
+    ],
+  },
+  {
+    id: 'billing',
+    title: 'Billing',
+    icon: Receipt,
+    links: [
+      { href: '/settings/services', area: 'servicesManage', label: 'Services', description: 'Session types, durations and prices', keywords: 'catalogue pricing fees sessions therapy rates billing' },
     ],
   },
 ];

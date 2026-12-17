@@ -1,19 +1,13 @@
-'use client';
-
-import { motion } from 'framer-motion';
+// No 'use client': server dashboards pass the icon component, which can't cross a client boundary.
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export default function StatCard({ title, value, delta, icon: Icon, accentColor = 'text-forest' }) {
+export default function StatCard({ title, value, delta, icon: Icon, accentColor = 'text-plum' }) {
   return (
-    <motion.div
-      whileHover={{ y: -3, boxShadow: '0 8px 24px rgba(43,74,58,0.10)' }}
-      transition={{ duration: 0.2 }}
-      className="bg-white rounded-xl p-5 border border-tan/30 flex flex-col gap-3"
-    >
+    <div className="bg-white rounded-xl p-5 border border-lilac/50 shadow-sm flex flex-col gap-3 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(59,31,79,0.10)]">
       <div className="flex items-start justify-between">
-        <p className="text-xs font-semibold text-brown/60 uppercase tracking-wider">{title}</p>
-        <div className={cn('p-2 rounded-lg bg-blush/50', accentColor)}>
+        <p className="text-xs font-semibold text-plum-muted uppercase tracking-wider">{title}</p>
+        <div className={cn('p-2 rounded-lg bg-lilac-soft/50', accentColor)}>
           <Icon className="w-4 h-4" />
         </div>
       </div>
@@ -24,7 +18,7 @@ export default function StatCard({ title, value, delta, icon: Icon, accentColor 
             suppressHydrationWarning // labels like "placed 2h ago" depend on the current time
             className={cn(
               'flex items-center gap-1 text-xs mt-1',
-              delta.positive ? 'text-moss' : 'text-red-500'
+              delta.positive ? 'text-success-ink' : 'text-red-700'
             )}
           >
             {delta.positive ? (
@@ -36,6 +30,6 @@ export default function StatCard({ title, value, delta, icon: Icon, accentColor 
           </p>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }

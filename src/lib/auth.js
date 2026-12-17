@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { fetchMe } from '@/lib/session';
+import { isStaff } from '@/lib/access';
 
 export async function login(prevState, formData) {
   const email = formData.get('email')?.toString().trim().toLowerCase();
@@ -25,12 +26,12 @@ export async function login(prevState, formData) {
           : 'Your session could not be verified. Please try again.',
     };
   }
-  if (!result.me.roles?.includes('super_admin')) {
+  if (!isStaff(result.me.roles)) {
     await supabase.auth.signOut();
-    return { error: 'This account does not have admin access.' };
+    return { error: 'This account does not have staff access.' };
   }
 
-  redirect('/admin');
+  redirect('/');
 }
 
 export async function logout() {

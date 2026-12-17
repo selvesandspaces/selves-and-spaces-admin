@@ -7,25 +7,43 @@ import {
   ShoppingBag,
   Package,
   Leaf,
-  Settings,
+  UserPlus,
+  Workflow,
+  Receipt,
   ChevronRight,
-  LogOut,
+  MessageSquareText,
+  ClipboardList,
+  Activity,
+  ListChecks,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { logout } from '@/lib/auth';
+import { can } from '@/lib/access';
 
+// `area` ties each item to lib/access.js; items (and empty sections) the role can't use are hidden.
 const NAV = [
-  { type: 'item', href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
-  { type: 'section', label: 'CUSTOMERS' },
-  { type: 'item', href: '/admin/clients', label: 'Clients', icon: Users },
+  { type: 'item', href: '/', label: 'Dashboard', icon: LayoutDashboard, exact: true, area: 'dashboard' },
+  { type: 'item', href: '/tasks', label: 'Tasks', icon: ListChecks, area: 'tasks' },
+  { type: 'section', label: 'CRM' },
+  { type: 'item', href: '/leads', label: 'Leads', icon: UserPlus, area: 'leads' },
+  { type: 'item', href: '/cases', label: 'Cases', icon: Workflow, area: 'cases' },
+  { type: 'item', href: '/clients', label: 'Clients', icon: Users, area: 'clients' },
+  { type: 'section', label: 'CLINICAL' },
+  { type: 'item', href: '/consultations', label: 'Consultations', icon: MessageSquareText, area: 'consultations' },
+  { type: 'item', href: '/assessments', label: 'Assessments', icon: ClipboardList, area: 'assessments' },
+  { type: 'item', href: '/sessions', label: 'Sessions', icon: Activity, area: 'clinical' },
   { type: 'section', label: 'SALES' },
-  { type: 'item', href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
-  { type: 'item', href: '/admin/products', label: 'Products', icon: Package },
-  { type: 'section', label: 'ACCOUNT' },
-  { type: 'item', href: '/admin/settings', label: 'Settings', icon: Settings },
+  { type: 'item', href: '/orders', label: 'Orders', icon: ShoppingBag, area: 'orders' },
+  { type: 'item', href: '/products', label: 'Products', icon: Package, area: 'products' },
+  { type: 'item', href: '/invoices', label: 'Invoices', icon: Receipt, area: 'invoices' },
 ];
+
+function visibleNav(roles) {
+  const items = NAV.filter((n) => n.type === 'section' || can(roles, n.area));
+  // Drop a section heading when no item follows it before the next heading.
+  return items.filter((n, i) => n.type !== 'section' || (items[i + 1] && items[i + 1].type === 'item'));
+}
 
 function NavItem({ item, collapsed }) {
   const pathname = usePathname();
@@ -37,18 +55,19 @@ function NavItem({ item, collapsed }) {
   return (
     <Link
       href={item.href}
+      data-tour={item.area}
       className={cn(
         'relative flex items-center gap-3 px-3 py-2.5 rounded-lg mx-2 transition-colors duration-150',
         'group',
         isActive
-          ? 'bg-cream/10 text-cream'
-          : 'text-cream/60 hover:text-cream hover:bg-cream/5'
+          ? 'bg-mist/10 text-mist'
+          : 'text-mist/60 hover:text-mist hover:bg-mist/5'
       )}
     >
       {isActive && (
         <motion.div
           layoutId="sidebar-active"
-          className="absolute left-0 top-1 bottom-1 w-0.5 bg-tan rounded-full"
+          className="absolute left-0 top-1 bottom-1 w-0.5 bg-brand-soft rounded-full"
           transition={{ duration: 0.2, ease: 'easeOut' }}
         />
       )}
@@ -70,17 +89,18 @@ function NavItem({ item, collapsed }) {
   );
 }
 
-export default function Sidebar({ collapsed, onToggle }) {
+export default function Sidebar({ collapsed, onToggle, roles }) {
+  const nav = visibleNav(roles);
   return (
     <motion.aside
       animate={{ width: collapsed ? 68 : 224 }}
       transition={{ duration: 0.25, ease: 'easeInOut' }}
-      className="h-screen bg-forest flex flex-col overflow-hidden flex-shrink-0 border-r border-moss/30 relative z-10"
+      className="h-screen bg-plum flex flex-col overflow-hidden flex-shrink-0 border-r border-brand/30 relative z-10"
     >
       {/* Logo */}
-      <div className="flex items-center h-16 px-4 border-b border-moss/20 flex-shrink-0">
-        <div className="w-8 h-8 bg-sage/30 rounded-lg flex items-center justify-center flex-shrink-0">
-          <Leaf className="w-4 h-4 text-cream" />
+      <div className="flex items-center h-16 px-4 border-b border-brand/20 flex-shrink-0">
+        <div className="w-8 h-8 bg-brand-soft/30 rounded-lg flex items-center justify-center flex-shrink-0">
+          <Leaf className="w-4 h-4 text-mist" />
         </div>
         <AnimatePresence initial={false}>
           {!collapsed && (
@@ -91,10 +111,10 @@ export default function Sidebar({ collapsed, onToggle }) {
               transition={{ duration: 0.2 }}
               className="ml-3 overflow-hidden"
             >
-              <p className="text-cream font-serif text-sm font-semibold leading-tight whitespace-nowrap">
+              <p className="text-mist font-serif text-sm font-semibold leading-tight whitespace-nowrap">
                 Selves &amp; Spaces
               </p>
-              <p className="text-cream/40 text-xs whitespace-nowrap">Admin Portal</p>
+              <p className="text-mist/60 text-xs whitespace-nowrap">Staff Portal</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -102,7 +122,7 @@ export default function Sidebar({ collapsed, onToggle }) {
 
       {/* Nav */}
       <nav className="flex-1 py-4 overflow-y-auto overflow-x-hidden">
-        {NAV.map((item, i) => {
+        {nav.map((item, i) => {
           if (item.type === 'section') {
             return (
               <AnimatePresence key={`section-${i}`} initial={false}>
@@ -112,7 +132,7 @@ export default function Sidebar({ collapsed, onToggle }) {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.15 }}
-                    className="px-5 pt-4 pb-1 text-xs font-semibold text-cream/30 tracking-widest uppercase"
+                    className="px-5 pt-4 pb-1 text-xs font-semibold text-mist/60 tracking-widest uppercase"
                   >
                     {item.label}
                   </motion.p>
@@ -124,40 +144,14 @@ export default function Sidebar({ collapsed, onToggle }) {
         })}
       </nav>
 
-      {/* Toggle + Logout */}
-      <div className="border-t border-moss/20 py-3 space-y-1">
-        {/* Logout */}
-        <form action={logout}>
-          <button
-            type="submit"
-            className={cn(
-              'flex items-center gap-3 px-3 py-2.5 rounded-lg mx-2 w-[calc(100%-16px)]',
-              'text-cream/50 hover:text-red-400 hover:bg-cream/5 transition-colors duration-150'
-            )}
-          >
-            <LogOut className={cn('w-5 h-5 flex-shrink-0', collapsed ? 'mx-auto' : '')} />
-            <AnimatePresence initial={false}>
-              {!collapsed && (
-                <motion.span
-                  initial={{ opacity: 0, width: 0 }}
-                  animate={{ opacity: 1, width: 'auto' }}
-                  exit={{ opacity: 0, width: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="text-sm font-medium whitespace-nowrap overflow-hidden"
-                >
-                  Sign Out
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </button>
-        </form>
-
+      {/* Collapse */}
+      <div className="border-t border-brand/20 py-3 space-y-1">
         {/* Collapse toggle */}
         <button
           onClick={onToggle}
           className={cn(
             'flex items-center gap-3 px-3 py-2.5 rounded-lg mx-2 w-[calc(100%-16px)]',
-            'text-cream/30 hover:text-cream/60 hover:bg-cream/5 transition-colors duration-150'
+            'text-mist/60 hover:text-mist hover:bg-mist/5 transition-colors duration-150'
           )}
         >
           <motion.div

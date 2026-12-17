@@ -126,7 +126,7 @@ export default function ProductForm({ initialProduct }) {
     setDeleteError(null);
     const res = await deleteProductAction(initialProduct.id);
     if (res.ok) {
-      router.push('/admin/products');
+      router.push('/products');
     } else {
       setBusyDelete(false);
       setDeleteError(res.error);
@@ -212,16 +212,16 @@ export default function ProductForm({ initialProduct }) {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        className="bg-moss/10 border border-moss/30 rounded-xl p-8 text-center space-y-4"
+        className="bg-success-soft border border-success/30 rounded-xl p-8 text-center space-y-4"
       >
-        <div className="w-14 h-14 bg-moss/20 rounded-full flex items-center justify-center mx-auto">
-          <CheckCircle className="w-7 h-7 text-moss" />
+        <div className="w-14 h-14 bg-success/20 rounded-full flex items-center justify-center mx-auto">
+          <CheckCircle className="w-7 h-7 text-success" />
         </div>
         <div>
-          <h3 className="text-lg font-serif font-semibold text-forest">
+          <h3 className="t-card-title">
             {isEdit ? 'Product Updated!' : 'Product Added!'}
           </h3>
-          <p className="text-sm text-brown/60 mt-1">
+          <p className="text-sm text-plum-muted mt-1">
             <span className="font-medium text-ink">{success.title}</span> has been saved.
             {success.uploaded > 0 && ` ${success.uploaded} image${success.uploaded > 1 ? 's' : ''} uploaded.`}
           </p>
@@ -243,7 +243,7 @@ export default function ProductForm({ initialProduct }) {
           ) : (
             <Button variant="secondary" onClick={reset}>Add Another</Button>
           )}
-          <Link href="/admin/products">
+          <Link href="/products">
             <Button variant="primary">Back to Products</Button>
           </Link>
         </div>
@@ -267,7 +267,7 @@ export default function ProductForm({ initialProduct }) {
         <div>
           <FieldLabel required htmlFor="amount">Price (INR)</FieldLabel>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-brown/50 text-sm">₹</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-plum-muted text-sm">₹</span>
             <input id="amount" type="number" min="0" step="0.01" value={form.amount}
               onChange={(e) => handleChange('amount', e.target.value)}
               placeholder="0.00"
@@ -287,18 +287,18 @@ export default function ProductForm({ initialProduct }) {
       </div>
 
       {/* ── Detail sections ── */}
-      <div className="border border-tan/30 rounded-xl overflow-hidden">
-        <div className="bg-cream/60 px-4 py-3 border-b border-tan/30 flex items-center justify-between">
+      <div className="border border-lilac/30 rounded-xl overflow-hidden">
+        <div className="bg-mist/60 px-4 py-3 border-b border-lilac/30 flex items-center justify-between">
           <div>
             <p className="text-sm font-semibold text-ink">Product details</p>
-            <p className="text-xs text-brown/50 mt-0.5">
+            <p className="text-xs text-plum-muted mt-0.5">
               Sections shown on the product page, each with a title, optional subtitle, text and bullet points (up to {MAX_DETAILS}).
             </p>
           </div>
           <button type="button"
             onClick={() => setDetails((p) => [...p, newDetail()])}
             disabled={details.length >= MAX_DETAILS}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-tan/40 rounded-lg text-brown hover:bg-cream transition-colors disabled:opacity-40">
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-lilac/40 rounded-lg text-plum-muted hover:bg-mist transition-colors disabled:opacity-40">
             <Plus className="w-4 h-4" /> Add section
           </button>
         </div>
@@ -306,7 +306,7 @@ export default function ProductForm({ initialProduct }) {
           <AnimatePresence initial={false}>
             {details.length === 0 && (
               <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                className="text-sm text-brown/40 text-center py-6">
+                className="text-sm text-plum-muted text-center py-6">
                 No detail sections yet.
               </motion.p>
             )}
@@ -314,10 +314,10 @@ export default function ProductForm({ initialProduct }) {
               <motion.div key={d.key}
                 initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                className="bg-white border border-tan/30 rounded-lg p-4 space-y-2">
+                className="bg-white border border-lilac/30 rounded-lg p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-brown/50 uppercase tracking-wider">Section {idx + 1}</span>
-                  <div className="flex items-center gap-1 text-brown/40">
+                  <span className="text-xs font-semibold text-plum-muted uppercase tracking-wider">Section {idx + 1}</span>
+                  <div className="flex items-center gap-1 text-plum-muted">
                     <button type="button" onClick={() => moveDetail(idx, -1)} disabled={idx === 0}
                       className="p-1 hover:text-ink disabled:opacity-30" aria-label="Move up">
                       <ChevronUp className="w-4 h-4" />
@@ -327,7 +327,7 @@ export default function ProductForm({ initialProduct }) {
                       <ChevronDown className="w-4 h-4" />
                     </button>
                     <button type="button" onClick={() => setDetails((p) => p.filter((x) => x.key !== d.key))}
-                      className="p-1 hover:text-red-400" aria-label="Remove section">
+                      className="p-1 hover:text-red-700" aria-label="Remove section">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
@@ -345,7 +345,7 @@ export default function ProductForm({ initialProduct }) {
                 <div className="space-y-2 pt-1">
                   {d.items.map((item, i) => (
                     <div key={i} className="flex gap-2 items-center">
-                      <span className="w-1.5 h-1.5 rounded-full bg-sage shrink-0 mx-1.5" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0 mx-1.5" />
                       <input type="text" value={item}
                         onChange={(e) => updateDetail(d.key, 'items', d.items.map((x, j) => (j === i ? e.target.value : x)))}
                         onKeyDown={(e) => {
@@ -357,14 +357,14 @@ export default function ProductForm({ initialProduct }) {
                         placeholder="Point" aria-label={`Point ${i + 1}`} className={cn(subInputCls, 'flex-1')} />
                       <button type="button"
                         onClick={() => updateDetail(d.key, 'items', d.items.filter((_, j) => j !== i))}
-                        className="text-brown/30 hover:text-red-400 transition-colors" aria-label={`Remove point ${i + 1}`}>
+                        className="text-plum-muted hover:text-red-700 transition-colors" aria-label={`Remove point ${i + 1}`}>
                         <X className="w-4 h-4" />
                       </button>
                     </div>
                   ))}
                   <button type="button"
                     onClick={() => updateDetail(d.key, 'items', [...d.items, ''])}
-                    className="text-xs text-sage hover:text-forest flex items-center gap-1 transition-colors">
+                    className="text-xs text-brand hover:text-plum flex items-center gap-1 transition-colors">
                     <Plus className="w-3 h-3" /> Add point
                   </button>
                 </div>
@@ -376,14 +376,14 @@ export default function ProductForm({ initialProduct }) {
       </div>
 
       {/* ── Images ── */}
-      <div className="border border-tan/30 rounded-xl overflow-hidden">
-        <div className="bg-cream/60 px-4 py-3 border-b border-tan/30 flex items-center justify-between">
+      <div className="border border-lilac/30 rounded-xl overflow-hidden">
+        <div className="bg-mist/60 px-4 py-3 border-b border-lilac/30 flex items-center justify-between">
           <div>
             <p className="text-sm font-semibold text-ink">Product images</p>
-            <p className="text-xs text-brown/50 mt-0.5">Images only, up to 5 MB each. New images upload when you save.</p>
+            <p className="text-xs text-plum-muted mt-0.5">Images only, up to 5 MB each. New images upload when you save.</p>
           </div>
           <button type="button" onClick={() => fileRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-tan/40 rounded-lg text-brown hover:bg-cream transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-lilac/40 rounded-lg text-plum-muted hover:bg-mist transition-colors">
             <ImagePlus className="w-4 h-4" /> Add images
           </button>
           <input ref={fileRef} type="file" accept="image/*" multiple className="hidden"
@@ -393,31 +393,31 @@ export default function ProductForm({ initialProduct }) {
         <div className="p-4 space-y-3">
           {savedImages.length === 0 && newImages.length === 0 ? (
             <div
-              className="border-2 border-dashed border-tan/30 rounded-lg p-8 text-center cursor-pointer hover:border-sage/50 transition-colors"
+              className="border-2 border-dashed border-lilac/30 rounded-lg p-8 text-center cursor-pointer hover:border-brand/50 transition-colors"
               onClick={() => fileRef.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); handleFiles(e.dataTransfer.files); }}>
-              <Upload className="w-6 h-6 text-brown/30 mx-auto mb-2" />
-              <p className="text-sm text-brown/40">Drop images here or click to browse</p>
+              <Upload className="w-6 h-6 text-plum-muted mx-auto mb-2" />
+              <p className="text-sm text-plum-muted">Drop images here or click to browse</p>
             </div>
           ) : (
             <div className="grid grid-cols-4 gap-3">
               {savedImages.map((img) => (
-                <div key={img.id} className="relative group aspect-square rounded-lg overflow-hidden border border-tan/30 bg-tan/10">
+                <div key={img.id} className="relative group aspect-square rounded-lg overflow-hidden border border-lilac/30 bg-lilac/10">
                   <Image src={img.url} alt="" fill sizes="140px" className="object-cover" />
                   <button type="button" onClick={() => setImageToDelete(img)}
                     className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                     aria-label="Delete image">
                     <X className="w-3 h-3" />
                   </button>
-                  <span className="absolute bottom-1 right-1 text-[9px] bg-black/50 text-white px-1.5 py-0.5 rounded">saved</span>
+                  <span className="absolute bottom-1 right-1 text-xs bg-black/50 text-white px-1.5 py-0.5 rounded">saved</span>
                 </div>
               ))}
               <AnimatePresence>
                 {newImages.map((img) => (
                   <motion.div key={img.id}
                     initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
-                    className="relative group aspect-square rounded-lg overflow-hidden border border-sage/40">
+                    className="relative group aspect-square rounded-lg overflow-hidden border border-brand/40">
                     {/* eslint-disable-next-line @next/next/no-img-element -- local data-URL preview, nothing to optimise */}
                     <img src={img.src} alt={img.file.name} className="w-full h-full object-cover" />
                     <button type="button" onClick={() => setNewImages((p) => p.filter((x) => x.id !== img.id))}
@@ -429,13 +429,13 @@ export default function ProductForm({ initialProduct }) {
                 ))}
                 <motion.button type="button" onClick={() => fileRef.current?.click()}
                   initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                  className="aspect-square rounded-lg border-2 border-dashed border-tan/30 flex items-center justify-center hover:border-sage/50 transition-colors">
-                  <Plus className="w-5 h-5 text-brown/30" />
+                  className="aspect-square rounded-lg border-2 border-dashed border-lilac/30 flex items-center justify-center hover:border-brand/50 transition-colors">
+                  <Plus className="w-5 h-5 text-plum-muted" />
                 </motion.button>
               </AnimatePresence>
             </div>
           )}
-          {imageNotice && <p className="text-xs text-red-600">{imageNotice}</p>}
+          {imageNotice && <p className="text-xs text-red-700">{imageNotice}</p>}
         </div>
       </div>
 
@@ -451,7 +451,7 @@ export default function ProductForm({ initialProduct }) {
 
       {/* ── Actions ── */}
       <div className="flex gap-3 pt-1">
-        <Link href="/admin/products">
+        <Link href="/products">
           <Button variant="ghost" type="button">
             <ArrowLeft className="w-4 h-4" />
             Cancel
@@ -466,7 +466,7 @@ export default function ProductForm({ initialProduct }) {
         <div className="border border-red-200 bg-red-50/40 rounded-xl p-4 flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-ink">Delete this product</p>
-            <p className="text-xs text-brown/60 mt-0.5">
+            <p className="text-xs text-plum-muted mt-0.5">
               Removes the product, its details and its images. Past orders keep their record.
             </p>
           </div>
@@ -508,12 +508,12 @@ export default function ProductForm({ initialProduct }) {
 // ── Shared helpers ─────────────────────────────────────────────────────────────
 
 const subInputCls =
-  'w-full px-3 py-2 text-sm bg-white border border-tan/50 rounded-lg text-gray-900 placeholder:text-brown/30 focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage transition-all';
+  'w-full px-3 py-2 text-sm bg-white border border-lilac/50 rounded-lg text-ink placeholder:text-plum-muted focus:outline-none focus:ring-2 focus:ring-brand/60 focus:border-brand transition-all';
 
 function FieldLabel({ children, required, htmlFor }) {
   return (
     <label htmlFor={htmlFor} className="block text-xs font-semibold text-ink/70 uppercase tracking-wider mb-1.5">
-      {children}{required && <span className="text-red-400 ml-0.5">*</span>}
+      {children}{required && <span className="text-red-700 ml-0.5">*</span>}
     </label>
   );
 }
@@ -523,7 +523,7 @@ function FieldError({ children }) {
     <AnimatePresence>
       {children && (
         <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-          className="text-xs text-red-500 mt-1">{children}</motion.p>
+          className="text-xs text-red-700 mt-1">{children}</motion.p>
       )}
     </AnimatePresence>
   );
@@ -531,10 +531,10 @@ function FieldError({ children }) {
 
 function inputCls(error) {
   return cn(
-    'w-full px-4 py-2.5 text-sm bg-white border rounded-lg text-gray-900',
-    'placeholder:text-brown/40 focus:outline-none focus:ring-2 transition-all',
+    'w-full px-4 py-2.5 text-sm bg-white border rounded-lg text-ink',
+    'placeholder:text-plum-muted focus:outline-none focus:ring-2 transition-all',
     error
       ? 'border-red-300 focus:ring-red-200 focus:border-red-400'
-      : 'border-tan/60 focus:ring-sage/40 focus:border-sage'
+      : 'border-plum-muted/70 focus:ring-brand/60 focus:border-brand'
   );
 }

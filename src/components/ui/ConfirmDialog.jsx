@@ -37,13 +37,13 @@ export default function ConfirmDialog({
       onClick={(e) => {
         if (e.target === ref.current && !busy) onCancel(); // click on the backdrop
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-cream p-0 shadow-2xl backdrop:bg-ink/40 backdrop:backdrop-blur-sm"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-mist p-0 shadow-2xl backdrop:bg-ink/40 backdrop:backdrop-blur-sm"
     >
       <div className="p-6">
         <h2 id="confirm-title" className="text-lg font-serif font-semibold text-ink">
           {title}
         </h2>
-        <div className="mt-2 text-sm text-brown/70 leading-relaxed">{children}</div>
+        <div className="mt-2 text-sm text-muted leading-relaxed">{children}</div>
         {error && (
           <p role="alert" className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
             {error}

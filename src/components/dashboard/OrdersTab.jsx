@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Clock, Truck, PackageCheck, IndianRupee, Package } from 'lucide-react';
 import StatCard from './StatCard';
 import Panel from './Panel';
+import RecentOrdersTable from './RecentOrdersTable';
 import { RevenueChart, OrderStatusChart } from './lazyCharts';
 import { formatCurrency, formatDate, shortId, timeAgo, addMoney } from '@/lib/utils';
 
@@ -51,14 +52,14 @@ export default function OrdersTab({ orders }) {
         positive: placed.length === 0,
       },
       icon: Clock,
-      accentColor: 'text-lavender',
+      accentColor: 'text-info',
     },
     {
       title: 'In Transit',
       value: inTransit.length.toString(),
       delta: { label: 'on the way to customers', positive: true },
       icon: Truck,
-      accentColor: 'text-brown',
+      accentColor: 'text-plum-muted',
     },
     {
       title: 'Delivered',
@@ -68,14 +69,14 @@ export default function OrdersTab({ orders }) {
         positive: true,
       },
       icon: PackageCheck,
-      accentColor: 'text-moss',
+      accentColor: 'text-brand',
     },
     {
       title: 'Avg Order Value',
       value: formatCurrency(avgOrder),
       delta: { label: `across ${orders.length} order${orders.length !== 1 ? 's' : ''}`, positive: true },
       icon: IndianRupee,
-      accentColor: 'text-forest',
+      accentColor: 'text-plum',
     },
   ];
 
@@ -97,15 +98,17 @@ export default function OrdersTab({ orders }) {
         <OrderStatusChart orders={orders} />
       </motion.div>
 
+      <RecentOrdersTable orders={orders} />
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Panel title="Waiting to ship" href="/admin/orders" empty="No orders waiting to ship.">
+        <Panel title="Waiting to ship" href="/orders" empty="No orders waiting to ship.">
           {placed.slice(0, 6).map((o) => (
-            <Link key={o.id} href={`/admin/orders/${o.id}`}
-              className="flex items-center justify-between gap-3 px-5 py-3 border-b border-tan/10 last:border-0 hover:bg-cream/50 transition-colors">
+            <Link key={o.id} href={`/orders/${o.id}`}
+              className="flex items-center justify-between gap-3 px-5 py-3 border-b border-lilac/10 last:border-0 hover:bg-mist/50 transition-colors">
               <div className="min-w-0">
                 <p className="text-sm text-ink truncate">{o.customer.name}</p>
-                <p className="text-xs text-brown/50">
-                  <span className="font-mono text-moss">#{shortId(o.id)}</span> · {formatDate(o.createdAt)}
+                <p className="text-xs text-plum-muted">
+                  <span className="font-mono text-brand">#{shortId(o.id)}</span> · {formatDate(o.createdAt)}
                 </p>
               </div>
               <span className="text-sm font-semibold text-ink shrink-0">{formatCurrency(o.total)}</span>
@@ -116,12 +119,12 @@ export default function OrdersTab({ orders }) {
         <Panel title="Top products" empty="No sales yet." icon={Package}>
           {products.map((p) => (
             <div key={p.title}
-              className="flex items-center justify-between gap-3 px-5 py-3 border-b border-tan/10 last:border-0">
+              className="flex items-center justify-between gap-3 px-5 py-3 border-b border-lilac/10 last:border-0">
               <div className="min-w-0">
                 <p className="text-sm text-ink truncate">{p.title}</p>
-                <p className="text-xs text-brown/50">{p.units} unit{p.units !== 1 ? 's' : ''} sold</p>
+                <p className="text-xs text-plum-muted">{p.units} unit{p.units !== 1 ? 's' : ''} sold</p>
               </div>
-              <span className="text-sm font-semibold text-forest shrink-0">{formatCurrency(p.revenue)}</span>
+              <span className="text-sm font-semibold text-plum shrink-0">{formatCurrency(p.revenue)}</span>
             </div>
           ))}
         </Panel>

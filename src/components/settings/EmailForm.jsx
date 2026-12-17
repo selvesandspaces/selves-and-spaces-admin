@@ -53,9 +53,9 @@ export default function EmailForm({ currentEmail }) {
   }
 
   return (
-    <section className="bg-white rounded-xl border border-tan/30 p-6">
-      <h3 className="text-base font-serif font-semibold text-ink">Email</h3>
-      <p className="text-sm text-brown/60 mt-0.5">
+    <section className="bg-white rounded-xl border border-lilac/30 p-6">
+      <h3 className="t-card-title">Email</h3>
+      <p className="text-sm text-plum-muted mt-0.5">
         Signed in as <span className="font-medium text-ink">{currentEmail}</span>. This is the address you sign in with.
       </p>
 
@@ -72,7 +72,7 @@ export default function EmailForm({ currentEmail }) {
         />
 
         {saved && (
-          <p role="status" className="text-sm text-moss bg-moss/10 border border-moss/30 rounded-lg px-3 py-2">
+          <p role="status" className="text-sm text-success-ink bg-success-soft border border-success/30 rounded-lg px-3 py-2">
             Email updated. Use <span className="font-medium">{saved}</span> the next time you sign in.
           </p>
         )}

@@ -46,6 +46,49 @@ export function formatDateTime(dateStr) {
   });
 }
 
+export function formatTime(dateStr) {
+  return new Date(dateStr).toLocaleTimeString('en-IN', {
+    ...DATE_OPTS,
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+// IST date helpers. Dates are 'YYYY-MM-DD' strings; arithmetic runs in UTC so DST/local zone never matters.
+const IST_OFFSET = '+05:30';
+const pad = (n) => String(n).padStart(2, '0');
+const fromKey = (key) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+};
+const toKey = (date) => `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+
+// 'YYYY-MM-DD' of an instant, as seen in IST.
+export function istDateKey(iso) {
+  return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
+export function todayIst() {
+  return istDateKey(new Date());
+}
+
+export function addDays(dateStr, n) {
+  const d = fromKey(dateStr);
+  d.setUTCDate(d.getUTCDate() + n);
+  return toKey(d);
+}
+
+// Monday of the week containing dateStr.
+export function startOfWeek(dateStr) {
+  const dow = fromKey(dateStr).getUTCDay(); // 0 = Sunday
+  return addDays(dateStr, -((dow + 6) % 7));
+}
+
+// Timezone-aware ISO string ('2026-11-20T10:30:00+05:30'); the backend rejects naive datetimes.
+export function toIsoWithOffset(dateStr, timeStr) {
+  return `${dateStr}T${timeStr}:00${IST_OFFSET}`;
+}
+
 export function getInitials(name) {
   return name
     .split(' ')
@@ -56,11 +99,11 @@ export function getInitials(name) {
 }
 
 const AVATAR_COLORS = [
-  'bg-sage text-white',
-  'bg-moss text-white',
-  'bg-lavender text-white',
-  'bg-brown text-white',
-  'bg-forest text-white',
+  'bg-brand text-mist',
+  'bg-plum text-mist',
+  'bg-info text-mist',
+  'bg-plum-muted text-mist',
+  'bg-brand-dark text-mist',
 ];
 
 export function avatarColor(name) {

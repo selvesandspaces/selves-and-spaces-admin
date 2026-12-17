@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
 // Layouts can't clear cookies, so a signed-in user without admin access is sent here to be signed
-// out before landing on /login. Without this, /login would bounce them straight back to /admin.
+// out before landing on /login. Without this, /login would bounce them straight back to the dashboard.
 export async function GET(request) {
   const supabase = await createClient();
   await supabase.auth.signOut();
