@@ -7,7 +7,7 @@ import { PATHWAY_LABELS } from '@/lib/api/enums';
 import NewCaseButton from './NewCaseButton';
 
 // A client's cases, for the client page's Overview tab.
-export default async function ClientCases({ contactId, canManage }) {
+export default async function ClientCases({ contactId, canManage, pathways = null }) {
   let cases = [];
   let error = '';
   try {
@@ -36,7 +36,7 @@ export default async function ClientCases({ contactId, canManage }) {
           ))}
         </ul>
       )}
-      {canManage && <NewCaseButton contactId={contactId} />}
+      {canManage && <NewCaseButton contactId={contactId} pathways={pathways} />}
     </div>
   );
 }

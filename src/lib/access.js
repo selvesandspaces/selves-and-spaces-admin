@@ -29,7 +29,8 @@ export const AREAS = {
   leads: OPS,
   assignments: OPS, // assign/end a therapist, list therapists
   cases: ALL, // read; therapists only receive their own cases from the API
-  casesManage: OPS, // open a case, confirm the next step
+  casesOpen: [...OPS, ...CLINICIAN_ROLES], // open a case (coordinators, admin and every clinician)
+  casesManage: OPS, // confirm the next step, choose the assessment coordinator
   clinical: CLINICAL, // clinician recommendations
   consultations: CONSULTANTS, // specialists and fellows do therapy only
   assessments: CLINICAL, // handled by any clinician; billed under a consultant or the admin
@@ -37,7 +38,7 @@ export const AREAS = {
   calendar: ALL,
   appointments: ALL,
   invoices: [...CLINICAL, 'coordinator'], // a coordinator bills services against a case, never clinical records
-  invoicesSettle: [...CLINICAL, 'coordinator'], // mark paid / waive; the API limits a clinician to their own invoices
+  invoicesSettle: ALL, // mark paid / waive: every staff role (a clinician only reaches invoices issued under them)
   services: ALL, // read the service catalogue
   servicesManage: ADMIN,
   reports: ADMIN,
@@ -51,6 +52,12 @@ export const AREAS = {
 // True for a consultant, specialist or fellow (not the admin): someone who only sees their own clients.
 export function isClinician(roles = []) {
   return roles.some((r) => CLINICIAN_ROLES.includes(r));
+}
+
+// Pathways a person may open a case on: everything for the admin, coordinators and consultants; specialists
+// and fellows only therapy (API rule).
+export function allowedPathways(roles = []) {
+  return roles.some((r) => ['admin', 'coordinator', 'consultant'].includes(r)) ? null : ['therapy']; // null = all
 }
 
 export function isStaff(roles = []) {

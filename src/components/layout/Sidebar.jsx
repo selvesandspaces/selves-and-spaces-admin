@@ -1,12 +1,12 @@
 'use client';
 
+import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
   Users,
   ShoppingBag,
   Package,
-  Leaf,
   UserPlus,
   Workflow,
   Receipt,
@@ -99,8 +99,8 @@ export default function Sidebar({ collapsed, onToggle, roles }) {
     >
       {/* Logo */}
       <div className="flex items-center h-16 px-4 border-b border-brand/20 flex-shrink-0">
-        <div className="w-8 h-8 bg-brand-soft/30 rounded-lg flex items-center justify-center flex-shrink-0">
-          <Leaf className="w-4 h-4 text-mist" />
+        <div className="w-9 h-9 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
+          <Image src="/selves-and-spaces-mark.webp" alt="Selves & Spaces" width={28} height={28} className="rounded-full" />
         </div>
         <AnimatePresence initial={false}>
           {!collapsed && (

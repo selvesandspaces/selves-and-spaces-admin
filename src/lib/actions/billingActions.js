@@ -17,7 +17,7 @@ const run = (roles, fn, paths) => runAction(roles, fn, { paths });
 
 const ADMIN = ['admin'];
 const BILLING = ['admin', 'coordinator', ...CLINICIAN_ROLES];
-const SETTLERS = ['admin', 'coordinator', ...CLINICIAN_ROLES]; // a clinician can only settle an invoice issued under them (the API checks)
+const SETTLERS = ['admin', 'coordinator', ...CLINICIAN_ROLES]; // every staff role; a clinician only sees invoices issued under them
 
 export async function createServiceAction(data) {
   return run(ADMIN, () => createService(data), ['/settings/services']);
@@ -47,7 +47,7 @@ export async function cancelInvoiceAction(id) {
   return run(BILLING, () => cancelInvoice(id), ['/invoices', '/clients']);
 }
 
-// Admin, coordinators and the invoice's issuer. Pays the invoice and updates the linked case step, so the case pages are refreshed too.
+// Any staff role. Pays the invoice and updates the linked case step, so the case pages are refreshed too.
 export async function markInvoicePaidAction(id, data) {
   return run(SETTLERS, () => markInvoicePaid(id, data), ['/invoices', '/cases', '/clients', '/']);
 }

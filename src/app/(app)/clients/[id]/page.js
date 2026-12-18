@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getSession } from '@/lib/session';
-import { can } from '@/lib/access';
+import { can, allowedPathways } from '@/lib/access';
 import { getClient, getAssignments, getTherapists } from '@/lib/services/clientService';
 import { listRecords, getContactAppointments, getTherapistNames, therapistNamer } from '@/lib/services/clinicalService';
 import ClientDetail from '@/components/clients/ClientDetail';
@@ -112,6 +112,6 @@ export default async function ClientDetailPage({ params, searchParams }) {
   return (
     <ClientDetail backLink={<BackLink href="/clients">Clients</BackLink>} key={client.id} client={client} assignments={assignments} therapists={therapists}
       user={session} tabs={tabs} activeTab={tab ?? 'overview'} panel={panel}
-      casesSection={tab === 'overview' || !tab ? <ClientCases contactId={id} canManage={can(session.roles, 'casesManage')} /> : null} />
+      casesSection={tab === 'overview' || !tab ? <ClientCases contactId={id} canManage={can(session.roles, 'casesOpen')} pathways={allowedPathways(session.roles)} /> : null} />
   );
 }

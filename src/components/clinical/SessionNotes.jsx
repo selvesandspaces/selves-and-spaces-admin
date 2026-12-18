@@ -161,7 +161,7 @@ function HistoryDialog({ target, sessionId, onClose }) {
 // Notes are accepted only once a session has started (in_progress, completed) or the client didn't show (no_show).
 const NOTE_STATUSES = ['in_progress', 'completed', 'no_show'];
 
-export default function SessionNotes({ sessionId, contactId, canWrite, status }) {
+export default function SessionNotes({ sessionId, contactId, canWrite, status, blockedBy = null }) {
   const router = useRouter();
   const canAdd = canWrite && NOTE_STATUSES.includes(status);
   const [moving, setMoving] = useState(false);
@@ -211,7 +211,7 @@ export default function SessionNotes({ sessionId, contactId, canWrite, status })
         <h3 className="t-card-title">Session notes</h3>
         <div className="flex flex-wrap items-center gap-2">
           {canWrite && status === 'scheduled' && (
-            <Button variant="secondary" onClick={() => move('in_progress')} disabled={moving}>
+            <Button variant="secondary" onClick={() => move('in_progress')} disabled={moving || blockedBy !== null}>
               <Play className="w-4 h-4" /> {moving ? 'Starting…' : 'Start session'}
             </Button>
           )}
@@ -219,7 +219,7 @@ export default function SessionNotes({ sessionId, contactId, canWrite, status })
             <Button variant={hasNote ? 'secondary' : 'primary'} onClick={() => setEditing(null)}><Plus className="w-4 h-4" /> Add note</Button>
           )}
           {canWrite && status === 'in_progress' && (
-            <Button onClick={() => move('completed')} disabled={moving || !hasNote || notes === null}>
+            <Button onClick={() => move('completed')} disabled={moving || !hasNote || notes === null || blockedBy !== null}>
               <CheckCircle2 className="w-4 h-4" /> {moving ? 'Completing…' : 'Mark completed'}
             </Button>
           )}
@@ -228,6 +228,11 @@ export default function SessionNotes({ sessionId, contactId, canWrite, status })
       {canWrite && status === 'in_progress' && notes !== null && !hasNote && (
         <p className="text-xs text-plum-muted bg-lilac-soft/50 rounded-lg px-3 py-2">
           Add a session note first. A session can only be marked completed once its note is written.
+        </p>
+      )}
+      {canWrite && blockedBy !== null && ['scheduled', 'in_progress'].includes(status) && (
+        <p role="status" className="text-xs text-plum-muted bg-lilac-soft/50 rounded-lg px-3 py-2">
+          Complete session {blockedBy} first. Sessions are completed in order.
         </p>
       )}
       {moveError && <p role="alert" className="text-sm text-red-700">{moveError}</p>}

@@ -6,16 +6,29 @@ import { TriangleAlert } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import { SelectField, TextareaField } from '@/components/ui/Field';
-import DatePickerField from '@/components/ui/DatePickerField';
+import DateTimeField from '@/components/ui/DateTimeField';
 import SearchSelectField from '@/components/ui/SearchSelect';
-import { createAppointmentAction, getSlotsAction, getNextFreeAction, getActiveAssignmentsAction, getOpenCasesAction } from '@/lib/actions/scheduleActions';
+import { timeConflicts } from '@/lib/scheduleConflicts';
+import { createAppointmentAction, getAvailabilityAction, getNextFreeAction, getActiveAssignmentsAction, getOpenCasesAction } from '@/lib/actions/scheduleActions';
 import { bookingState } from '@/components/cases/CaseActions';
 import { stageName, reviewStage } from '@/lib/assessmentPlan';
 import { PATHWAY_LABELS, CASE_STAGE_LABELS } from '@/lib/api/enums';
 import { assignTherapistAction } from '@/lib/actions/clientActions';
-import { cn, formatDate, formatTime, toIsoWithOffset, todayIst } from '@/lib/utils';
+import { formatDate, formatTime, toIsoWithOffset, istDateKey, todayIst } from '@/lib/utils';
 
 const DEFAULT_MINUTES = 60; // used only when the chosen service has no duration set
+const STEP = 15; // minutes: the time pickers run in quarter hours
+const MAX_MINUTES = 8 * 60; // the API refuses a longer appointment
+const MAX_CHECK_DAYS = 60; // the availability lookup covers at most 62 days
+
+// Date/time helpers (all business-timezone, IST): 'YYYY-MM-DD' + 'HH:mm' <-> epoch ms.
+const toMs = (date, time) => Date.parse(toIsoWithOffset(date, time));
+const fromMs = (ms) => ({
+  date: istDateKey(new Date(ms)),
+  time: new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }),
+});
+const nextQuarter = () => fromMs(Math.ceil(Date.now() / (STEP * 60000)) * STEP * 60000);
+const lengthText = (min) => `${min >= 60 ? `${Math.floor(min / 60)} h ` : ''}${min % 60 ? `${min % 60} min` : ''}`.trim();
 const ROLE_NAMES = { admin: 'Admin', consultant: 'Consultant', specialist: 'Specialist', fellow: 'Fellow' };
 
 // therapists: [{id, name}] for admin/manager; null for a therapist (the API uses their own calendar).
@@ -26,15 +39,15 @@ export default function NewAppointmentDialog({ initialDate, initialTime, initial
   const [caseId, setCaseId] = useState(initialCaseId || '');
   const [cases, setCases] = useState({ key: null, list: [], error: null });
   const [serviceId, setServiceId] = useState('');
-  const [date, setDate] = useState(initialDate || todayIst());
-  const [slotStart, setSlotStart] = useState('');
+  const [start, setStart] = useState(() => {
+    const now = nextQuarter();
+    return { date: initialDate || now.date, time: initialTime || (initialDate && initialDate !== todayIst() ? '09:00' : now.time) };
+  });
+  const [endEdit, setEndEdit] = useState(null); // { date, time } once the user changes the end; until then it follows start + duration
   const [notes, setNotes] = useState('');
-  const [slots, setSlots] = useState({ key: null, list: [], error: null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [slotTaken, setSlotTaken] = useState(false);
   const [needAssign, setNeedAssign] = useState(false);
-  const [tick, setTick] = useState(0); // bumped to force a fresh slot list
   const [assign, setAssign] = useState({ key: null, ids: null, selfId: '' });
 
   // Active therapists for the chosen client (null when unreadable: the server then decides).
@@ -110,44 +123,45 @@ export default function NewAppointmentDialog({ initialDate, initialTime, initial
       return { value: t.id, label: `${t.name}${ROLE_NAMES[t.role] ? ` \u00b7 ${ROLE_NAMES[t.role]}` : ''}${when}` };
     });
 
-  // A slot belongs to one therapist: drop the pick (and the loaded list) when the effective therapist changes.
-  const [slotTherapist, setSlotTherapist] = useState(effTherapist);
-  if (slotTherapist !== effTherapist) {
-    setSlotTherapist(effTherapist);
-    setSlotStart('');
-    setSlots({ key: null, list: [], error: null });
-  }
+  // Free start and end. The end follows start + the service's length until the user sets it; it can never be shorter than that length.
+  const startMs = start.date && start.time ? toMs(start.date, start.time) : NaN;
+  const autoEnd = Number.isNaN(startMs) || !minutes ? { date: '', time: '' } : fromMs(startMs + minutes * 60000);
+  const end = endEdit ?? autoEnd;
+  const endMs = end.date && end.time ? toMs(end.date, end.time) : NaN;
+  const length = Number.isNaN(startMs) || Number.isNaN(endMs) ? null : Math.round((endMs - startMs) / 60000);
+  const tooShort = length !== null && !!minutes && length < minutes;
+  const lengthError = length !== null && length <= 0 ? 'The end must be after the start.'
+    : length !== null && length > MAX_MINUTES ? 'An appointment can be at most 8 hours long.'
+    : tooShort ? `${service.name} takes at least ${lengthText(minutes)}.` : null;
 
-  const slotKey = (isOps && !effTherapist) || !minutes ? null : `${effTherapist}|${date}|${minutes}|${buffer}|${tick}`;
-  const loading = !!slotKey && slots.key !== slotKey;
-
+  // A clash with the therapist's other sessions or their unavailable time blocks the booking (working hours don't matter).
+  const checkTherapist = isOps ? effTherapist : 'self';
+  const checkKey = checkTherapist && length !== null && !lengthError && length <= MAX_CHECK_DAYS * 24 * 60
+    ? `${checkTherapist}|${start.date}|${start.time}|${end.date}|${end.time}` : null;
+  const [avail, setAvail] = useState({ key: null, data: null });
   useEffect(() => {
-    if (!slotKey || !date) return;
+    if (!checkKey) return;
     let stale = false;
-    getSlotsAction({ therapistId: effTherapist, contactId, date, minutes, bufferMinutes: buffer }).then((res) => {
-      if (stale) return;
-      setSlots({ key: slotKey, list: res.ok ? res.data : [], error: res.ok ? null : res.error });
-    });
-    return () => {
-      stale = true;
-    };
-  }, [slotKey, effTherapist, contactId, date, minutes, buffer]);
-
-  const slotList = slots.key === slotKey ? slots.list : [];
-  const slot = slotList.find((s) => s.startAt === slotStart);
+    getAvailabilityAction({ therapistId: effTherapist, startAt: toIsoWithOffset(start.date, start.time), endAt: toIsoWithOffset(end.date, end.time) })
+      .then((res) => { if (!stale) setAvail({ key: checkKey, data: res.ok ? res.data : null }); });
+    return () => { stale = true; };
+  }, [checkKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const conflicts = checkKey && avail.key === checkKey && avail.data ? timeConflicts(avail.data, startMs, endMs) : [];
 
   async function submit(skipAssignCheck = false) {
     setError(null);
-    setSlotTaken(false);
     if (!contactId) return setError('Choose a client.');
     if (!chosenCase) return setError(caseList.length === 0 ? 'This client has no open case. Open a case first.' : 'Choose the case this booking belongs to.');
     if (booking.reason) return setError(booking.reason);
     if (isOps && !effTherapist) return setError('Choose a therapist.');
     if (!service) return setError(serviceList.length === 0 ? `No active ${type} service exists. Ask an admin to add one.` : 'Choose a service.');
     if (notAssigned && skipAssignCheck !== true) return setNeedAssign(true);
-    if (!date) return setError('Choose a date.');
-    if (!slot) return setError('Pick a time slot.');
-    const { startAt, endAt } = slot;
+    if (Number.isNaN(startMs)) return setError('Enter a start date and time.');
+    if (Number.isNaN(endMs)) return setError('Enter an end date and time.');
+    if (lengthError) return setError(lengthError);
+    if (conflicts.length) return setError(conflicts[0]);
+    const startAt = toIsoWithOffset(start.date, start.time);
+    const endAt = toIsoWithOffset(end.date, end.time);
     setBusy(true);
     const res = await createAppointmentAction({
       contactId,
@@ -157,16 +171,10 @@ export default function NewAppointmentDialog({ initialDate, initialTime, initial
       startAt,
       endAt,
       notes: notes.trim() || undefined,
+      serviceId: service.id,
     });
     setBusy(false);
     if (!res.ok) {
-      if (res.status === 409 && /overlap|already has an appointment|blocked/i.test(res.error)) {
-        // Someone else got there first (or the time is blocked): reload the free slots.
-        setSlotTaken(true);
-        setSlotStart('');
-        setTick((t) => t + 1);
-        return;
-      }
       if (res.status === 422 && /assign/i.test(res.error)) return setNeedAssign(true);
       return setError(res.error);
     }
@@ -194,7 +202,7 @@ export default function NewAppointmentDialog({ initialDate, initialTime, initial
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={() => submit()} disabled={busy}>
+          <Button onClick={() => submit()} disabled={busy || conflicts.length > 0}>
             {busy ? 'Booking…' : 'Book appointment'}
           </Button>
         </>
@@ -254,7 +262,7 @@ export default function NewAppointmentDialog({ initialDate, initialTime, initial
             label="Service"
             id="appt-service"
             value={service?.id ?? ''}
-            onChange={(e) => { setServiceId(e.target.value); setSlotStart(''); }}
+            onChange={(e) => { setServiceId(e.target.value); setEndEdit(null); }}
             placeholder={!type ? 'Choose a case first' : serviceList.length === 0 ? `No ${type} service` : 'Choose a service'}
             options={serviceList.map((s) => ({ value: s.id, label: `${s.name}${s.durationMinutes ? ` · ${s.durationMinutes} min` : ''}` }))}
             hint={service ? (service.durationMinutes ? `Blocks ${service.durationMinutes} minutes, with ${buffer} minutes kept free before and after.` : `This service has no duration set, so ${DEFAULT_MINUTES} minutes is used. Set it under Settings → Services.`) : undefined}
@@ -264,55 +272,20 @@ export default function NewAppointmentDialog({ initialDate, initialTime, initial
         {type === 'therapy' && chosenCase?.nextSessionDate && (
           <p className="text-sm text-plum bg-brand/15 rounded-lg px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             Therapist suggested the next session on {formatDate(chosenCase.nextSessionDate)}.
-            {date !== chosenCase.nextSessionDate && (
+            {start.date !== chosenCase.nextSessionDate && (
               <button type="button" className="font-medium underline"
-                onClick={() => { setDate(chosenCase.nextSessionDate); setSlotStart(''); }}>Use this date</button>
+                onClick={() => { setStart((st) => ({ ...st, date: chosenCase.nextSessionDate })); setEndEdit(null); }}>Use this date</button>
             )}
           </p>
         )}
 
-        <DatePickerField
-          label="Date"
-          id="appt-date"
-          value={date}
-          onChange={(d) => {
-            setDate(d);
-            setSlotStart('');
-          }}
-          hint="Pick a date, then a free slot."
-        />
-
-        {(
-          <div>
-            <p className="block text-xs font-semibold text-ink/70 uppercase tracking-wider mb-1.5">Available slots</p>
-            {!slotKey ? (
-              <p className="text-sm text-plum-muted">{isOps && !effTherapist ? 'Choose a therapist' : 'Choose a service'} to see free slots.</p>
-            ) : loading ? (
-              <p className="text-sm text-plum-muted">Loading slots…</p>
-            ) : slots.error ? (
-              <p role="alert" className="text-sm text-red-700">{slots.error}</p>
-            ) : slotList.length === 0 ? (
-              <p className="text-sm text-plum-muted">No free slots that day. Try another date.</p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {slotList.map((s) => (
-                  <button
-                    key={s.startAt}
-                    type="button"
-                    aria-pressed={s.startAt === slotStart}
-                    onClick={() => setSlotStart(s.startAt)}
-                    className={cn(
-                      'px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors',
-                      s.startAt === slotStart ? 'bg-brand text-mist border-brand' : 'bg-white border-lilac text-plum-muted hover:bg-brand/10'
-                    )}
-                  >
-                    {formatTime(s.startAt)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        <div className="space-y-3">
+          <DateTimeField label="Start" id="appt-start" date={start.date} time={start.time}
+            onChange={(v) => { setStart(v); }} />
+          <DateTimeField label="End" id="appt-end" date={end.date} time={end.time}
+            onChange={(v) => setEndEdit(v)} error={lengthError}
+            hint={service && length !== null && !lengthError ? `Duration ${lengthText(length)}${minutes ? ` (minimum ${lengthText(minutes)})` : ''}.` : !service ? 'Choose a service to set the minimum duration.' : undefined} />
+        </div>
 
         <TextareaField label="Notes (optional)" id="appt-new-notes" value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />
 
@@ -332,10 +305,10 @@ export default function NewAppointmentDialog({ initialDate, initialTime, initial
           </div>
         )}
 
-        {slotTaken && (
-          <p role="alert" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-            That time is no longer free. The available slots have been refreshed. Pick another.
-          </p>
+        {conflicts.length > 0 && (
+          <div role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            {conflicts.map((w) => <p key={w}>{w}</p>)}
+          </div>
         )}
 
         {error && (

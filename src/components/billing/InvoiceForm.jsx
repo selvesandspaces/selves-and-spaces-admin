@@ -36,7 +36,6 @@ export default function InvoiceForm({ clients, services, therapists, assigned, i
   const isAdmin = !!therapists;
   const [contactId, setContactId] = useState(clients.some((c) => c.id === initialContactId) ? initialContactId : '');
   const [therapistId, setTherapistId] = useState('');
-  const [billerId, setBillerId] = useState('');
   const [caseId, setCaseId] = useState(initialCaseId);
   const [cases, setCases] = useState({ key: null, list: [] });
   const [dueDate, setDueDate] = useState('');
@@ -77,9 +76,12 @@ export default function InvoiceForm({ clients, services, therapists, assigned, i
     : therapistOptions.length === 1 ? therapistOptions[0].id : '';
 
   // Assessments are billed under a consultant or the admin (the case's assessment coordinator), not whoever handles them.
-  const hasAssessment = lines.some((l) => serviceById[l.serviceId]?.category === 'assessment');
-  const caseBiller = cases.list.find((c) => c.id === caseId)?.assessmentCoordinatorId || '';
-  const effectiveBiller = billerId || caseBiller || (billers.length === 1 ? billers[0].id : '');
+  // An assessment case bills assessments from the start (before any service is picked), unless another kind of service is chosen.
+  const chosenCase = cases.list.find((c) => c.id === caseId);
+  const hasAssessment = lines.some((l) => serviceById[l.serviceId]?.category === 'assessment')
+    || (chosenCase?.pathway === 'assessment' && !lines.some((l) => l.serviceId && serviceById[l.serviceId]?.category !== 'assessment'));
+  const caseBiller = chosenCase?.assessmentCoordinatorId || '';
+  const effectiveBiller = caseBiller;
 
   // The client's open cases, so this invoice can say which case step it bills.
   useEffect(() => {
@@ -141,7 +143,7 @@ export default function InvoiceForm({ clients, services, therapists, assigned, i
     const e = {};
     if (!contactId) e.contact = 'Choose a client.';
     if (hasAssessment && !canBillAssessment) e.lines = 'Only a consultant or the admin can bill an assessment.';
-    else if (hasAssessment && isAdmin && !effectiveBiller) e.biller = 'Choose the consultant this assessment is billed under.';
+    else if (hasAssessment && isAdmin && !effectiveBiller) e.biller = !caseId ? 'Choose the case this assessment belongs to.' : 'This case has no assessment coordinator yet. Choose one on the case first.';
     else if (!hasAssessment && isAdmin && !effectiveTherapist) e.therapist = hasConsultation ? 'Choose the consultant (or admin) this invoice is issued by.' : 'Choose the therapist this invoice is issued by.';
     if (discount !== '' && !/^\d{1,10}(\.\d{1,2})?$/.test(discount)) e.discount = 'Enter an amount with up to 2 decimals.';
     if (lines.length === 0) e.lines = 'Add at least one line item.';
@@ -231,11 +233,13 @@ export default function InvoiceForm({ clients, services, therapists, assigned, i
           </p>
         )}
         {hasAssessment && isAdmin && !(caseId && caseBiller) && (
-          <SelectField label="Billed under *" id="biller" value={effectiveBiller} error={errors.biller}
-            placeholder="Select a consultant"
-            onChange={(e) => { setBillerId(e.target.value); setErrors((p) => ({ ...p, biller: undefined })); }}
-            options={billers.map((b) => ({ value: b.id, label: b.name }))}
-            hint="Assessments are billed under the case\u2019s assessment coordinator (a consultant or the admin), whoever handles the session." />
+          <p role={errors.biller ? 'alert' : undefined} className={`text-sm ${errors.biller ? 'text-red-700' : 'text-plum-muted'}`}>
+            <span className="font-medium text-ink">Billed under:</span>{' '}
+            {!caseId ? 'Choose the case to see the assessment coordinator this is billed under.' : (
+              <>No assessment coordinator is assigned to this case yet. <Link href={`/cases/${caseId}`} className="text-brand underline">Choose one on the case</Link>, then come back.</>
+            )}
+            {errors.biller && <span className="block mt-0.5">{errors.biller}</span>}
+          </p>
         )}
         {isAdmin && !hasAssessment && (
           <SelectField label={hasConsultation ? 'Consultant *' : 'Therapist *'} id="therapist" value={effectiveTherapist} error={errors.therapist}

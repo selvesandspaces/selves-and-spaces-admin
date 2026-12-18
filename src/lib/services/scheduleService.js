@@ -102,9 +102,10 @@ export async function getAllBlocks(start, end) {
 }
 
 // `therapistId` is required for admin/manager and must be omitted (or own) for a therapist.
-export async function createAppointment({ contactId, therapistId, caseId, type, startAt, endAt, notes, overrideHours }) {
+export async function createAppointment({ contactId, therapistId, caseId, serviceId, type, startAt, endAt, notes, overrideHours }) {
   const body = { contact_id: contactId, appointment_type: type, start_at: startAt, end_at: endAt };
   if (caseId) body.case_id = caseId;
+  if (serviceId) body.service_id = serviceId; // the API refuses a booking shorter than the service
   if (therapistId) body.therapist_id = therapistId;
   if (notes) body.notes = notes;
   if (overrideHours) body.override_hours = true;

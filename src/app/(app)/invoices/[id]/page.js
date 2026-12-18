@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { requireArea } from '@/lib/guard';
+import { can } from '@/lib/access';
 import { getInvoice } from '@/lib/services/invoiceService';
 import { getClient } from '@/lib/services/clientService';
 import BackLink from '@/components/ui/BackLink';
@@ -27,7 +28,7 @@ export default async function InvoiceDetailPage({ params }) {
     <InvoiceDetail
       key={`${invoice.id}-${invoice.status}-${invoice.amountPaid}-${invoice.total}-${invoice.dueDate}-${invoice.notes}`}
       invoice={invoice}
-      canSettle={session.roles.includes('admin') || session.roles.includes('coordinator') || invoice.therapistId === session.id}
+      canSettle={can(session.roles, 'invoicesSettle')}
       client={client ? { id: client.id, name: client.name, email: client.email } : null}
     />
   );

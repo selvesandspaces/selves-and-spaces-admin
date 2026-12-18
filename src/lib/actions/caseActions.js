@@ -4,14 +4,14 @@ import { runAction } from './runAction';
 import { openCase, confirmNext, closeCase, setAssessmentPlan, setAssessmentCoordinator, startNextStep } from '@/lib/services/caseService';
 import { AREAS } from '@/lib/access';
 
-// Opening a case and confirming the next step are for admin and coordinators.
+// Confirming the next step is for admin and coordinators; opening a case is also open to clinicians.
 // Errors are returned, not thrown.
-const run = (fn) =>
-  runAction(AREAS.casesManage, fn, { paths: ['/cases', '/leads', '/clients', '/'] });
+const PATHS = { paths: ['/cases', '/leads', '/clients', '/'] };
+const run = (fn) => runAction(AREAS.casesManage, fn, PATHS);
 
-// data: { leadId | contactId, pathway, triageNotes }
+// data: { leadId | contactId, pathway, triageNotes }. Any staff clinician, coordinator or admin (the API checks too).
 export async function openCaseAction(data) {
-  return run(() => openCase(data));
+  return runAction(AREAS.casesOpen, () => openCase(data), PATHS);
 }
 
 // data: { decision: 'confirm' | 'decline', therapistId? }

@@ -100,8 +100,8 @@ export default function LoginForm({ initialError = null, initialNotice = null })
             className="mx-auto mb-6 w-56 lg:w-64 h-auto mix-blend-multiply" />
 
           <div className="mb-8">
-            <h1 className="t-page-title mb-2">Welcome back</h1>
-            <p className="text-plum-muted text-sm">Sign in to your admin portal</p>
+            <h1 className="t-page-title mb-2">Welcome to your CRM</h1>
+            <p className="text-plum-muted text-sm">Sign in to continue</p>
           </div>
 
           <form action={action} className="space-y-4">

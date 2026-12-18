@@ -43,6 +43,9 @@ function Row({ label, value, href }) {
 // The therapy session page: title "Session n of N", a tab per session, notes on the left, summary + schedule on the right.
 export default function SessionLayout({ record, tabs, client, clientId, therapist, notice, canWrite, canEdit }) {
   const editBase = canEdit ? `/sessions/${record.id}/edit` : null;
+  const completed = record.status === 'completed';
+  // Sessions are completed in order: an earlier session that is still open (not completed, cancelled or missed) blocks this one.
+  const blockedBy = tabs.find((t) => t.number < record.number && !['completed', 'cancelled', 'no_show'].includes(t.status))?.number ?? null;
 
   return (
     <div className="px-4 sm:px-8 py-8 max-w-5xl mx-auto w-full space-y-6 text-sm">
@@ -71,6 +74,7 @@ export default function SessionLayout({ record, tabs, client, clientId, therapis
               t.id === record.id ? 'bg-brand text-mist border-brand' : 'bg-white text-ink border-lilac/50 hover:bg-brand/10'}`}>
             <span className="block text-sm font-semibold">Session {t.number}</span>
             <span className={`block text-xs ${t.id === record.id ? 'text-mist/90' : 'text-plum-muted'}`}>{formatDate(t.start_at)}</span>
+            <span className={`block text-xs capitalize ${t.id === record.id ? 'text-mist/90' : 'text-plum-muted'}`}>{String(t.status).replace('_', ' ')}</span>
           </Link>
         ))}
       </nav>
@@ -78,7 +82,7 @@ export default function SessionLayout({ record, tabs, client, clientId, therapis
       {notice && <p role="status" className="text-sm text-plum bg-brand/20 rounded-lg px-3 py-2">{notice}</p>}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-6 items-start">
-        <SessionNotes key={record.id} sessionId={record.id} contactId={clientId} status={record.status} canWrite={canWrite} />
+        <SessionNotes key={record.id} sessionId={record.id} contactId={clientId} status={record.status} canWrite={canWrite} blockedBy={blockedBy} />
 
         <div className="space-y-6">
           <Card title="Summary">

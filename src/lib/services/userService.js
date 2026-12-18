@@ -34,13 +34,13 @@ function fromApi(u) {
 // so it comes from the users endpoint (page-based, 100 per page), one role at a time.
 export async function getStaffStatuses() {
   const statuses = {};
-  for (const role of STAFF_ROLES) {
+  await Promise.all(STAFF_ROLES.map(async (role) => { // the roles are independent, so ask for them together
     for (let page = 1; ; page += 1) {
       const users = (await apiGet(`/users?page=${page}&per_page=100&role=${role}`)).map(fromApi);
       users.forEach((u) => { statuses[u.id] = u.status; });
       if (users.length < 100) break;
     }
-  }
+  }));
   return statuses;
 }
 

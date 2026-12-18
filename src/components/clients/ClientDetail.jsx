@@ -6,7 +6,7 @@ import { MapPin, Phone, Mail, Cake, Pencil, UsersRound } from 'lucide-react';
 import Avatar from '@/components/ui/Avatar';
 import Badge from '@/components/ui/Badge';
 import { formatDate } from '@/lib/utils';
-import { can } from '@/lib/access';
+import { can, allowedPathways } from '@/lib/access';
 import ClientAssignments from './ClientAssignments';
 import ClientTabs from '@/components/clinical/ClientTabs';
 import NewCaseButton from '@/components/cases/NewCaseButton';
@@ -78,7 +78,7 @@ export default function ClientDetail({ client, assignments, therapists, user, ta
               Client since {formatDate(client.createdAt)}
             </p>
           </div>
-          {can(user.roles, 'casesManage') && <NewCaseButton contactId={client.id} variant="primary" size="md" />}
+          {can(user.roles, 'casesOpen') && <NewCaseButton contactId={client.id} variant="primary" size="md" pathways={allowedPathways(user.roles)} />}
         </div>
 
         <ClientTabs tabs={tabs} active={activeTab}>

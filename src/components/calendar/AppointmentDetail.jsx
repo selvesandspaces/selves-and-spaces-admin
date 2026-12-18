@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
@@ -10,8 +10,8 @@ import BackLink from '@/components/ui/BackLink';
 import PageHeader from '@/components/ui/PageHeader';
 import { TextareaField } from '@/components/ui/Field';
 import DateTimeField from '@/components/ui/DateTimeField';
-import TimePickerField from '@/components/ui/TimePickerField';
-import { updateAppointmentAction, cancelAppointmentAction } from '@/lib/actions/scheduleActions';
+import { timeConflicts } from '@/lib/scheduleConflicts';
+import { updateAppointmentAction, cancelAppointmentAction, getAvailabilityAction } from '@/lib/actions/scheduleActions';
 import { formatDate, formatTime, istDateKey, toIsoWithOffset } from '@/lib/utils';
 import { OPEN_STATUSES, TYPE_LABELS, hhmm } from './calUtils';
 import { buttonClasses } from '@/components/ui/buttonStyles';
@@ -49,14 +49,26 @@ export default function AppointmentDetail({ appointment: a, isOps, canClinical, 
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [date, setDate] = useState(istDateKey(a.startAt));
-  const [start, setStart] = useState(hhmm(a.startAt));
-  const [end, setEnd] = useState(hhmm(a.endAt));
+  const [start, setStart] = useState({ date: istDateKey(a.startAt), time: hhmm(a.startAt) });
+  const [end, setEnd] = useState({ date: istDateKey(a.endAt), time: hhmm(a.endAt) });
   const [notes, setNotes] = useState(a.notes);
   const open = OPEN_STATUSES.includes(a.status);
   const clinical = CLINICAL_LINKS[a.type];
   const typeLabel = TYPE_LABELS[a.type] ?? a.type;
   const clientHref = `/clients/${a.contactId}`;
+  const startMs = Date.parse(toIsoWithOffset(start.date, start.time));
+  const endMs = Date.parse(toIsoWithOffset(end.date, end.time));
+  const checkKey = open && endMs > startMs && endMs - startMs <= 60 * 86400000 ? `${startMs}|${endMs}` : null;
+  const [avail, setAvail] = useState({ key: null, data: null });
+  useEffect(() => {
+    if (!checkKey) return;
+    let stale = false;
+    getAvailabilityAction({ therapistId: a.therapistId, startAt: toIsoWithOffset(start.date, start.time), endAt: toIsoWithOffset(end.date, end.time) })
+      .then((res) => { if (!stale) setAvail({ key: checkKey, data: res.ok ? res.data : null }); });
+    return () => { stale = true; };
+  }, [checkKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const conflicts = checkKey && avail.key === checkKey && avail.data
+    ? timeConflicts(avail.data, startMs, endMs, { startAt: a.startAt, endAt: a.endAt }) : [];
   const notesChanged = notes.trim() !== a.notes && notes.trim() !== '';
 
   async function update(input, message) {
@@ -71,10 +83,13 @@ export default function AppointmentDetail({ appointment: a, isOps, canClinical, 
   }
 
   const saveTimes = () => {
-    if (!date || !start || !end) return setError('Enter a date, start time and end time.');
-    if (end <= start) return setError('The end time must be after the start time.');
+    if (!start.date || !start.time || !end.date || !end.time) return setError('Enter a start and an end date and time.');
+    const startAt = toIsoWithOffset(start.date, start.time);
+    const endAt = toIsoWithOffset(end.date, end.time);
+    if (Date.parse(endAt) <= Date.parse(startAt)) return setError('The end must be after the start.');
+    if (conflicts.length) return setError(conflicts[0]);
     update(
-      { startAt: toIsoWithOffset(date, start), endAt: toIsoWithOffset(date, end) },
+      { startAt, endAt },
       'Appointment rescheduled.'
     );
   };
@@ -175,19 +190,17 @@ export default function AppointmentDetail({ appointment: a, isOps, canClinical, 
 
           {open && (
             <Card title="Reschedule">
-              <DateTimeField
-                label="Start"
-                id="resched-start"
-                date={date}
-                time={start}
-                onChange={({ date: d, time }) => {
-                  setDate(d);
-                  setStart(time);
-                }}
-              />
-              <TimePickerField label="End time" id="resched-end" value={end} onChange={(e) => setEnd(e.target.value)} />
+              <div className="space-y-3">
+                <DateTimeField label="Start" id="resched-start" date={start.date} time={start.time} onChange={setStart} />
+                <DateTimeField label="End" id="resched-end" date={end.date} time={end.time} onChange={setEnd} />
+                {conflicts.length > 0 && (
+                  <div role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                    {conflicts.map((w) => <p key={w}>{w}</p>)}
+                  </div>
+                )}
+              </div>
               <div className="flex justify-end">
-                <Button size="sm" onClick={saveTimes} disabled={busy}>
+                <Button size="sm" onClick={saveTimes} disabled={busy || conflicts.length > 0}>
                   {busy ? 'Saving…' : 'Save new time'}
                 </Button>
               </div>

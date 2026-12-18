@@ -8,8 +8,8 @@ import {
   createAppointment,
   updateAppointment,
   cancelAppointment,
-  getSlots,
   getNextFree,
+  getAvailability,
   addBlock,
   deleteBlock,
 } from '@/lib/services/scheduleService';
@@ -21,7 +21,7 @@ import { STAFF_ROLES, AREAS } from '@/lib/access';
 function friendly(message, ops) {
   if (/outside the therapist'?s working hours/i.test(message)) {
     return ops
-      ? "That time is outside the therapist's working hours. Tick \"Book outside working hours\" to override it."
+      ? "That time is outside the therapist's working hours."
       : 'That time is outside your working hours. Pick a time within them, or ask a coordinator to book it.';
   }
   if (/overlaps another appointment/i.test(message)) return 'That time overlaps another appointment. Pick a different time.';
@@ -62,16 +62,18 @@ export async function cancelAppointmentAction(id) {
   return run(() => cancelAppointment(id));
 }
 
-export async function getSlotsAction({ therapistId, contactId, date, minutes, bufferMinutes }) {
+// Blocked time and busy intervals of one therapist (a therapist always gets their own), for
+// the booking and reschedule clash checks. No client details.
+export async function getAvailabilityAction({ therapistId, startAt, endAt }) {
   if (!(await hasRole(...STAFF_ROLES))) return EXPIRED;
   const ops = await hasRole(...AREAS.assignments);
   const session = await getSession();
   const id = ops ? therapistId : session?.id;
   if (!id) return { ok: false, error: 'Choose a therapist first.' };
   try {
-    return { ok: true, data: await getSlots({ therapistId: id, contactId, dateFrom: date, dateTo: date, minutes, bufferMinutes }) };
+    return { ok: true, data: await getAvailability(id, startAt, endAt) };
   } catch (err) {
-    return { ok: false, error: err.message || 'Could not load slots.' };
+    return { ok: false, error: err.message || 'Could not load availability.' };
   }
 }
 
